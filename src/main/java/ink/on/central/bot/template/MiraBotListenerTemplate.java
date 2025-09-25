@@ -1,0 +1,57 @@
+package ink.on.central.bot.template;
+
+import ink.on.central.bot.LLOBEventType;
+import ink.on.central.bot.entity.event.LLOBEventRoot;
+import lombok.Getter;
+import org.jetbrains.annotations.NotNull;
+
+/**
+ * MiraBot Listener模板
+ *
+ * @author BGLuminous
+ * @version 1.0.0-20250916
+ * @since 1.0.0-20250916
+ */
+public abstract class MiraBotListenerTemplate<T extends LLOBEventRoot> {
+  /** 事件ID */
+  @Getter
+  private final LLOBEventType eventId;
+  /** 事件数据 */
+  protected final T data;
+  /** 接收时间 */
+  protected final Long receivedTime;
+
+  /** 获取事件ID */
+  protected abstract LLOBEventType setEventId();
+
+  /** 构造函数 */
+  public MiraBotListenerTemplate(T data, Long receivedTime) {
+    this.eventId = setEventId();
+    this.data = data;
+    this.receivedTime = receivedTime;
+  }
+
+  /** 入口 */
+  public final void entrance() {
+    try {
+      if (validator()) {
+        process();
+      }
+    } catch (Exception ex) {
+      errorHandler(ex);
+    }
+  }
+
+  /** 验证 */
+  public abstract boolean validator() throws Exception;
+
+  /** 处理 */
+  public abstract void process() throws Exception;
+
+  /** 错误处理 */
+  @SuppressWarnings("all")
+  public void errorHandler(@NotNull Exception ex) {
+    ex.printStackTrace();
+  }
+
+}
