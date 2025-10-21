@@ -41,6 +41,9 @@ public class MiraBotConfigManager {
 
   /** 初始化 */
   private void internalInit() {
+    if (config != null) {
+      return;
+    }
     // 读取系统变量
     String filepath = System.getProperty("mira.settings");
     filepath = filepath == null ? "/settings.json" : filepath;

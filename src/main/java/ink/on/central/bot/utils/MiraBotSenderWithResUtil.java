@@ -606,7 +606,7 @@ public class MiraBotSenderWithResUtil {
     }
 
     /** 发送群消息 */
-    public static LLOBResMsgSendGroupMsg sendGroupWaitRes(
+    public static LLOBResMsgSendGroupMsg sendGroup(
       Long groupId, List<LLOBMsgPart> message, Integer timeoutSec
     ) throws JsonProcessingException, MiraBotException {
       LLOBResWrapper wrapper =

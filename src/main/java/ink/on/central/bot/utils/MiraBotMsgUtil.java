@@ -162,21 +162,19 @@ public class MiraBotMsgUtil {
     @NotNull MiraMsgUtilType.TextEquals mode,
     @NotNull List<Map<String, Object>> msgList
   ) throws MiraBotException {
-    if (mode == MiraMsgUtilType.TextEquals.CONTAINS) {
-      String msg = extractTextMessage(msgList, false);
-      return msg.contains(expectedOrRegex);
-    } else if (
-      mode == MiraMsgUtilType.TextEquals.FULL || mode == MiraMsgUtilType.TextEquals.REGEX
-    ) {
-      try {
-        String textMsg = extractTextMessage(msgList, true);
-        return mode ==
-          MiraMsgUtilType.TextEquals.FULL
-          ? textMsg.equals(expectedOrRegex)
-          : Pattern.matches(expectedOrRegex, textMsg);
-      } catch (Exception ignored) {
-        return false;
+    try {
+      String textMsg = extractTextMessage(msgList, true);
+      if (mode == MiraMsgUtilType.TextEquals.CONTAINS) {
+        return textMsg.contains(expectedOrRegex);
+      } else if (mode == MiraMsgUtilType.TextEquals.FULL) {
+        return textMsg.equals(expectedOrRegex);
+      } else if (mode == MiraMsgUtilType.TextEquals.REGEX_FULL) {
+        return textMsg.matches(expectedOrRegex);
+      } else if (mode == MiraMsgUtilType.TextEquals.REGEX_FIND) {
+        Pattern pattern = Pattern.compile(expectedOrRegex);
+        return pattern.matcher(textMsg).find();
       }
+    } catch (Exception ignored) {
     }
     return false;
   }

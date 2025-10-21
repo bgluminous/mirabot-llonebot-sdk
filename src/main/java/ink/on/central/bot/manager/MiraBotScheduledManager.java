@@ -27,6 +27,11 @@ public class MiraBotScheduledManager {
   /** 定时任务执行器 */
   private Scheduler scheduler;
 
+  /** 单例 */
+  public static MiraBotScheduledManager getInstance() {
+    return Holder.INSTANCE;
+  }
+
   /** 使用静态内部类 Holder 实现懒加载单例 */
   private static final class Holder {
     private static final MiraBotScheduledManager INSTANCE = new MiraBotScheduledManager();
@@ -42,7 +47,7 @@ public class MiraBotScheduledManager {
     // 初始化定时任务执行器
     try {
       Properties props = new Properties();
-      props.put("org.quartz.scheduler.threadName","Scheduled");
+      props.put("org.quartz.scheduler.threadName","Scheduler");
       props.put("org.quartz.threadPool.threadNamePrefix", "ScheduledPool");
       props.put("org.quartz.scheduler.instanceName", "MiraBot");
       props.put("org.quartz.threadPool.threadCount", "5");
@@ -115,6 +120,18 @@ public class MiraBotScheduledManager {
       );
     }
     return schedulerClassList;
+  }
+
+  /** 关闭定时任务执行器 */
+  public void shutdown() {
+    log.info("开始关闭定时任务执行器...");
+    if (this.scheduler != null) {
+      try {
+        this.scheduler.shutdown();
+      } catch (SchedulerException ex) {
+        log.error("定时任务执行器关闭异常! 错误信息: {}", ex.getMessage());
+      }
+    }
   }
 
 }

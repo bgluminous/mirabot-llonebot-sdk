@@ -5,6 +5,9 @@ import org.jetbrains.annotations.NotNull;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * MiraBot Scheduler模板
  *
@@ -16,6 +19,9 @@ public abstract class MiraBotSchedulerTemplate implements Job {
   /** Scheduler ID */
   @Getter
   private final String eventId;
+  /** 临时存储 */
+  @SuppressWarnings("unused")
+  protected final Map<String, Object> store = new HashMap<>();
 
   /** 构造函数 */
   protected MiraBotSchedulerTemplate() {
@@ -23,7 +29,9 @@ public abstract class MiraBotSchedulerTemplate implements Job {
   }
 
   /** 获取事件ID */
-  protected abstract String setEventId();
+  protected String setEventId() {
+    return getClass().getSimpleName();
+  }
 
   @Override
   public void execute(JobExecutionContext jobExecutionContext) {

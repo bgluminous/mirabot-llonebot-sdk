@@ -19,6 +19,8 @@ public class MiraBotStarter {
   static {
     // 添加关闭钩子
     Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+      // 关闭定时任务管理器
+      MiraBotScheduledManager.getInstance().shutdown();
       // 关闭Socket管理器
       MiraBotSocketManager.getInstance().shutdown();
       // 关闭API返回管理器

@@ -60,7 +60,7 @@ public class MiraBotResponseManager {
           Thread.currentThread().interrupt();
         }
         if (Holder.INSTANCE.resposeBufMap.isEmpty()) {
-          log.info("API返回管理器垃圾回收触发~ 当前缓存Map为空，正在跳过......");
+          log.info("API返回管理器垃圾回收触发~ 当前缓存Map为空，正在跳过...");
           continue;
         }
         log.info("API返回管理器垃圾回收触发~ 当前缓存Map大小: {}", Holder.INSTANCE.resposeBufMap.size());

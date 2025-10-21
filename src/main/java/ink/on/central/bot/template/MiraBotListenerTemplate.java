@@ -5,6 +5,9 @@ import ink.on.central.bot.entity.event.LLOBEventRoot;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * MiraBot Listener模板
  *
@@ -20,6 +23,9 @@ public abstract class MiraBotListenerTemplate<T extends LLOBEventRoot> {
   protected final T data;
   /** 接收时间 */
   protected final Long receivedTime;
+  /** 临时存储 */
+  @SuppressWarnings("unused")
+  protected final Map<String, Object> store = new HashMap<>();
 
   /** 获取事件ID */
   protected abstract LLOBEventType setEventId();

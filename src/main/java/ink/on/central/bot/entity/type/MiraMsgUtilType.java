@@ -15,7 +15,9 @@ public enum MiraMsgUtilType {
     /** 完全匹配 */
     FULL,
     /** 正则匹配 */
-    REGEX,
+    REGEX_FULL,
+    /** 正则匹配 Find模式 */
+    REGEX_FIND,
     /** 包含 */
     CONTAINS
   }
