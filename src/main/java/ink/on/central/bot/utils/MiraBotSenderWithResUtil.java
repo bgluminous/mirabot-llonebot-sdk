@@ -7,10 +7,7 @@ import ink.on.central.bot.entity.response.file.*;
 import ink.on.central.bot.entity.response.friend.*;
 import ink.on.central.bot.entity.response.group.*;
 import ink.on.central.bot.entity.response.msg.*;
-import ink.on.central.bot.entity.response.other.LLOBResOtherGetAiCharacters;
-import ink.on.central.bot.entity.response.other.LLOBResOtherGetRecommendFace;
-import ink.on.central.bot.entity.response.other.LLOBResOtherGetRkey;
-import ink.on.central.bot.entity.response.other.LLOBResOtherOcrImage;
+import ink.on.central.bot.entity.response.other.*;
 import ink.on.central.bot.entity.response.system.LLOBResSystemGetCookies;
 import ink.on.central.bot.entity.response.system.LLOBResSystemGetLoginInfo;
 import ink.on.central.bot.entity.response.system.LLOBResSystemGetVersionInfo;
@@ -24,7 +21,7 @@ import java.util.List;
  * MiraBot发送API请求工具类（直接返回）
  *
  * @author BGLuminous
- * @version 1.0.0-20250919
+ * @version 1.2.0-20251117
  * @since 1.0.0-20250919
  */
 public class MiraBotSenderWithResUtil {
@@ -83,6 +80,15 @@ public class MiraBotSenderWithResUtil {
           MiraBotSenderUtil.File.sendUploadFile(groupId, name, folder, file), timeoutSec
         );
       return MiraBotJsonUtil.treeToValue(wrapper.getDataJson(), LLOBResGroupUploadFile.class);
+    }
+
+    /** 群文件转永久 */
+    @Deprecated(since = "开发中")
+    public static String sendUploadFileSetForever(Long groupId, String fileId, Integer timeoutSec)
+      throws JsonProcessingException, MiraBotException {
+      LLOBResWrapper wrapper =
+        getResWrapper(MiraBotSenderUtil.File.sendUploadFileSetForever(groupId, fileId), timeoutSec);
+      return wrapper.getDataJson().asText();
     }
 
     /** 删除群文件 */
@@ -786,6 +792,16 @@ public class MiraBotSenderWithResUtil {
       LLOBResWrapper wrapper =
         getResWrapper(MiraBotSenderUtil.Other.sendOcrImage(image), timeoutSec);
       return MiraBotJsonUtil.treeToValue(wrapper.getDataJson(), LLOBResOtherOcrImage.class);
+    }
+
+    /** 发送 Protobuf 数据包 */
+    @Deprecated(since = "开发中")
+    public static LLOBResOtherSendProtobuf sendSendProtobuf(
+      String cmd, String hex, Integer timeoutSec
+    ) throws JsonProcessingException, MiraBotException {
+      LLOBResWrapper wrapper =
+        getResWrapper(MiraBotSenderUtil.Other.sendSendProtobuf(cmd, hex), timeoutSec);
+      return MiraBotJsonUtil.treeToValue(wrapper.getDataJson(), LLOBResOtherSendProtobuf.class);
     }
 
   }

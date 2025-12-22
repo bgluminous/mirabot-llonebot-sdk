@@ -4,6 +4,7 @@ import ink.on.central.bot.LLOBEventType;
 import ink.on.central.bot.entity.event.LLOBEventRoot;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -44,7 +45,13 @@ public abstract class MiraBotListenerTemplate<T extends LLOBEventRoot> {
         process();
       }
     } catch (Exception ex) {
-      errorHandler(ex);
+      try {
+        errorHandler(ex);
+      } catch (Exception ex1) {
+        LoggerFactory
+          .getLogger(getClass())
+          .error("%s监听器的ErrorHandler出现异常! 错误信息: {}", ex1.getMessage());
+      }
     }
   }
 
@@ -56,7 +63,7 @@ public abstract class MiraBotListenerTemplate<T extends LLOBEventRoot> {
 
   /** 错误处理 */
   @SuppressWarnings("all")
-  public void errorHandler(@NotNull Exception ex) {
+  public void errorHandler(@NotNull Exception ex) throws Exception {
     ex.printStackTrace();
   }
 

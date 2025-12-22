@@ -11,7 +11,7 @@ import java.util.List;
  * Mira 消息构建器
  *
  * @author BGLuminous
- * @version 1.1.0-20250918
+ * @version 1.2.0-20251112
  * @since 1.1.0-20250918
  */
 @Slf4j
@@ -172,13 +172,13 @@ public class MiraBotMsgBuilder {
   }
 
   /** 回复 */
-  public MiraBotMsgBuilder reply(Integer messageId) {
+  public MiraBotMsgBuilder reply(Long messageId) {
     this.messagePartList.add(new LLOBMsgReply(messageId));
     return this;
   }
 
   /** 直接构建回复 */
-  public static List<LLOBMsgPart> sReply(Integer messageId) {
+  public static List<LLOBMsgPart> sReply(Long messageId) {
     return new MiraBotMsgBuilder().reply(messageId).build();
   }
 

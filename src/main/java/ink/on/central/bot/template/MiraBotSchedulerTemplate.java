@@ -4,6 +4,7 @@ import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,11 +35,17 @@ public abstract class MiraBotSchedulerTemplate implements Job {
   }
 
   @Override
-  public void execute(JobExecutionContext jobExecutionContext) {
+  public final void execute(JobExecutionContext jobExecutionContext) {
     try {
       process();
     } catch (Exception ex) {
-      errorHandler(ex);
+      try {
+        errorHandler(ex);
+      } catch (Exception ex1) {
+        LoggerFactory
+          .getLogger(getClass())
+          .error("%s定时器的ErrorHandler出现异常! 错误信息: {}", ex1.getMessage());
+      }
     }
   }
 

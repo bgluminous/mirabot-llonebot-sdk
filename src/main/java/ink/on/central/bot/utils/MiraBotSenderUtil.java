@@ -22,7 +22,7 @@ import java.util.List;
  * MiraBot发送API请求工具类
  *
  * @author BGLuminous
- * @version 1.0.0-20250919
+ * @version 1.2.0-20251117
  * @since 1.0.0-20250919
  */
 @Slf4j
@@ -79,6 +79,23 @@ public class MiraBotSenderUtil {
       send(
         LLOBSendWrap.from(
           LLOBAPIType.File.UPLOAD_GROUP_FILE.getApiUrl(), sendGroupUploadFile, id
+        )
+      );
+      return id;
+    }
+
+    /** 群文件转永久 */
+    @Deprecated(since = "开发中")
+    public static String sendUploadFileSetForever(Long groupId, String fileId)
+      throws JsonProcessingException {
+      String id = MiraBotSnowflakeUtil.Singleton.getInstance().nextIdStr();
+      LLOBSendFileGroupSetForever sendFileGroupSetForever =
+        new LLOBSendFileGroupSetForever()
+          .setGroupId(groupId)
+          .setFileId(fileId);
+      send(
+        LLOBSendWrap.from(
+          LLOBAPIType.File.SET_GROUP_FILE_FOREVER.getApiUrl(), sendFileGroupSetForever, id
         )
       );
       return id;
@@ -1279,6 +1296,21 @@ public class MiraBotSenderUtil {
       return id;
     }
 
+    /** 发送Protobuf数据包 */
+    @Deprecated(since = "开发中")
+    public static String sendSendProtobuf(String cmd, String hex) throws JsonProcessingException {
+      String id = MiraBotSnowflakeUtil.Singleton.getInstance().nextIdStr();
+      LLOBSendOtherSendProtobuf sendOtherSendProtobuf =
+        new LLOBSendOtherSendProtobuf()
+          .setCmd(cmd)
+          .setHex(hex);
+      send(
+        LLOBSendWrap.from(
+          LLOBAPIType.Other.SEND_PROTOBUF.getApiUrl(), sendOtherSendProtobuf, id
+        )
+      );
+      return id;
+    }
 
   }
 

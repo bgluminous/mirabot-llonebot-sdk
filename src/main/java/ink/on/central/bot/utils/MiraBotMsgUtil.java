@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * Mira 消息工具
  *
  * @author BGLuminous
- * @version 1.1.0-20250918
+ * @version 1.2.0-20251222
  * @since 1.1.0-20250918
  */
 @Slf4j
@@ -64,7 +64,7 @@ public class MiraBotMsgUtil {
       case "image" -> new LLOBMsgImage(dataMap.get("file"), dataMap.get("url"));
       case "json" -> new LLOBMsgJsonCard(dataMap.get("data"));
       case "record" -> new LLOBMsgRecord(dataMap.get("file"));
-      case "reply" -> new LLOBMsgReply(Integer.valueOf(dataMap.get("id")));
+      case "reply" -> new LLOBMsgReply(Long.valueOf(dataMap.get("id")));
       case "rps" -> new LLOBMsgRps();
       case "text" -> new LLOBMsgText(dataMap.get("text"));
       case "video" -> new LLOBMsgVideo(dataMap.get("file"));
@@ -159,9 +159,15 @@ public class MiraBotMsgUtil {
    */
   public static boolean textEquals(
     String expectedOrRegex,
-    @NotNull MiraMsgUtilType.TextEquals mode,
-    @NotNull List<Map<String, Object>> msgList
+    MiraMsgUtilType.TextEquals mode,
+    List<Map<String, Object>> msgList
   ) throws MiraBotException {
+    if (mode == null) {
+      throw new MiraBotException("请指定判断模式");
+    }
+    if (msgList == null || msgList.isEmpty()) {
+      return false;
+    }
     try {
       String textMsg = extractTextMessage(msgList, true);
       if (mode == MiraMsgUtilType.TextEquals.CONTAINS) {
@@ -173,6 +179,8 @@ public class MiraBotMsgUtil {
       } else if (mode == MiraMsgUtilType.TextEquals.REGEX_FIND) {
         Pattern pattern = Pattern.compile(expectedOrRegex);
         return pattern.matcher(textMsg).find();
+      } else if (mode == MiraMsgUtilType.TextEquals.STARTS_WITH) {
+        return textMsg.startsWith(expectedOrRegex);
       }
     } catch (Exception ignored) {
     }
