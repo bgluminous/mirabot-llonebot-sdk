@@ -25,8 +25,9 @@ public class MiraBotMsgBuilder {
   }
 
   /** 合并消息 */
-  public void merge(LLOBMsgPart messagePart) {
+  public MiraBotMsgBuilder merge(LLOBMsgPart messagePart) {
     this.messagePartList.add(messagePart);
+    return this;
   }
 
   /** 合并消息 */

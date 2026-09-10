@@ -26,6 +26,8 @@ public enum MiraBotInternalType {
     EXTRA_LISTENER_PACKAGE,
     /** 额外的定时器包位置 */
     EXTRA_SCHEDULER_PACKAGE,
+    /** 额外的钩子包位置 */
+    EXTRA_HOOK_PACKAGE,
   }
 
 }

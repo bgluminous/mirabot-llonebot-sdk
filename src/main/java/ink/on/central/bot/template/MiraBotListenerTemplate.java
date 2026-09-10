@@ -28,7 +28,7 @@ public abstract class MiraBotListenerTemplate<T extends LLOBEventRoot> {
   @SuppressWarnings("unused")
   protected final Map<String, Object> store = new HashMap<>();
 
-  /** 获取事件ID */
+  /** 获取事件 ID */
   protected abstract LLOBEventType setEventId();
 
   /** 构造函数 */
@@ -50,7 +50,7 @@ public abstract class MiraBotListenerTemplate<T extends LLOBEventRoot> {
       } catch (Exception ex1) {
         LoggerFactory
           .getLogger(getClass())
-          .error("%s监听器的ErrorHandler出现异常! 错误信息: {}", ex1.getMessage());
+          .error("{}监听器的ErrorHandler出现异常! 错误信息: {}", getClass().getSimpleName(), ex1.getMessage());
       }
     }
   }

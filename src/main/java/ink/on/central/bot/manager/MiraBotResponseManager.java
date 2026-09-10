@@ -1,29 +1,33 @@
 package ink.on.central.bot.manager;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import ink.on.central.bot.entity.ConfigPojo;
 import ink.on.central.bot.entity.response.LLOBResWrapper;
 import ink.on.central.bot.entity.type.MiraBotInternalType;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * MiraBot响应管理器
  *
  * @author BGLuminous
- * @version 1.0.0-20250925
+ * @version 1.3.0-20260910
  * @since 1.0.0-20250925
  */
 @Slf4j
 public class MiraBotResponseManager {
-  /** 响应缓冲区 */
-  private final Map<String, LLOBResWrapper> resposeBufMap = new HashMap<>();
+  /** 等待中的 API 返回 */
+  private final ConcurrentHashMap<String, CompletableFuture<LLOBResWrapper>> pending =
+    new ConcurrentHashMap<>();
   /** 关闭Flag */
-  private Boolean shutdownFlag = false;
+  private volatile Boolean shutdownFlag = false;
 
   /** 使用静态内部类 Holder 实现懒加载单例 */
   private static final class Holder {
@@ -41,7 +45,6 @@ public class MiraBotResponseManager {
   }
 
   /** 初始化 */
-  @SuppressWarnings({ "BusyWait" })
   private void internalInit() {
     String threadKey = MiraBotThreadManager.class.getSimpleName();
     MiraBotThreadManager.push(threadKey, MiraBotInternalType.Thread.BLOCKING_SPECIAL, () -> {
@@ -58,24 +61,33 @@ public class MiraBotResponseManager {
         } catch (InterruptedException ex) {
           log.error("垃圾回收线程睡眠过程发生错误! 错误信息:{}", ex.getMessage());
           Thread.currentThread().interrupt();
+          return;
         }
-        if (Holder.INSTANCE.resposeBufMap.isEmpty()) {
-          log.info("API返回管理器垃圾回收触发~ 当前缓存Map为空，正在跳过...");
+        if (this.shutdownFlag) {
+          return;
+        }
+        if (Holder.INSTANCE.pending.isEmpty()) {
+          log.debug("API返回管理器垃圾回收触发~ 当前缓存Map为空，正在跳过...");
           continue;
         }
-        log.info("API返回管理器垃圾回收触发~ 当前缓存Map大小: {}", Holder.INSTANCE.resposeBufMap.size());
-        Iterator<String> keyIterator = Holder.INSTANCE.resposeBufMap.keySet().iterator();
-        while (keyIterator.hasNext()) {
-          String key = keyIterator.next();
-          LLOBResWrapper responseManageWrap = Holder.INSTANCE.resposeBufMap.get(key);
-          ConfigPojo configPojo = MiraBotConfigManager.getConfig();
-          long timeOffset = System.currentTimeMillis() - responseManageWrap.getTimestamp();
-          if (timeOffset > configPojo.getResCleanInterval() * 1000L) {
-            log.debug("删除过期的API返回事件 ID:{} 数据:{}", key, responseManageWrap);
-            keyIterator.remove();
+        log.info("API返回管理器垃圾回收触发~ 当前缓存Map大小: {}", Holder.INSTANCE.pending.size());
+        ConfigPojo configPojo = MiraBotConfigManager.getConfig();
+        long expireMs = (configPojo.getResCleanInterval() == null
+          ? 60 : configPojo.getResCleanInterval()) * 1000L;
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, CompletableFuture<LLOBResWrapper>> entry :
+          Holder.INSTANCE.pending.entrySet()) {
+          CompletableFuture<LLOBResWrapper> future = entry.getValue();
+          if (future == null || !future.isDone()) {
+            continue;
+          }
+          LLOBResWrapper wrapper = future.getNow(null);
+          if (wrapper == null || wrapper.getTimestamp() == null
+            || now - wrapper.getTimestamp() > expireMs) {
+            Holder.INSTANCE.pending.remove(entry.getKey(), future);
           }
         }
-        log.info("API返回管理器垃圾回收完成~ 当前缓存Map大小: {}", Holder.INSTANCE.resposeBufMap.size());
+        log.info("API返回管理器垃圾回收完成~ 当前缓存Map大小: {}", Holder.INSTANCE.pending.size());
       }
     });
   }
@@ -89,18 +101,21 @@ public class MiraBotResponseManager {
   /**
    * 添加API返回事件
    *
-   * @param responseId  请求ID
-   * @param rawJson     返回数据原始Json
-   * @param dataJsonStr 返回数据Json
+   * @param responseId 请求ID
+   * @param rawJson    返回数据原始Json
+   * @param dataJson   返回数据Json
    */
-  public static void push(String responseId, String rawJson, JsonNode dataJsonStr) {
-    Holder.INSTANCE.resposeBufMap.put(
-      responseId,
-      new LLOBResWrapper()
-        .setTimestamp(System.currentTimeMillis())
-        .setRaw(rawJson)
-        .setDataJson(dataJsonStr)
-    );
+  public static void push(String responseId, String rawJson, JsonNode dataJson) {
+    LLOBResWrapper wrapper = new LLOBResWrapper()
+      .setTimestamp(System.currentTimeMillis())
+      .setRaw(rawJson)
+      .setDataJson(dataJson);
+    Holder.INSTANCE.pending.compute(responseId, (key, existing) -> {
+      CompletableFuture<LLOBResWrapper> future =
+        existing == null ? new CompletableFuture<>() : existing;
+      future.complete(wrapper);
+      return future;
+    });
   }
 
   /**
@@ -112,25 +127,26 @@ public class MiraBotResponseManager {
    * @return 返回数据
    */
   @Nullable
-  @SuppressWarnings("BusyWait")
   public static LLOBResWrapper asyncGetRaw(String requestId, long timeoutSec) {
-    long endTime = System.currentTimeMillis() + (timeoutSec * 1000L);
-    while (System.currentTimeMillis() < endTime) {
-      if (Holder.INSTANCE.resposeBufMap.containsKey(requestId)) {
-        LLOBResWrapper wrapper = Holder.INSTANCE.resposeBufMap.get(requestId);
-        Holder.INSTANCE.resposeBufMap.remove(requestId);
-        return wrapper;
-      }
-      try {
-        Thread.sleep(500L);
-      } catch (Exception ex) {
-        log.error("获取异步API返回事件线程睡眠过程发生错误! 错误信息:{}", ex.getMessage());
-        Thread.currentThread().interrupt();
-      }
+    CompletableFuture<LLOBResWrapper> future = Holder.INSTANCE.pending.computeIfAbsent(
+      requestId, key -> new CompletableFuture<>()
+    );
+    try {
+      long timeout = Math.max(0L, timeoutSec);
+      return future.get(timeout, TimeUnit.SECONDS);
+    } catch (TimeoutException ex) {
+      log.warn("未找到请求 {} 的返回数据, 可以尝试增加接收时间或者检查代码逻辑错误!", requestId);
+      return null;
+    } catch (InterruptedException ex) {
+      log.error("获取异步API返回事件被中断! 错误信息:{}", ex.getMessage());
+      Thread.currentThread().interrupt();
+      return null;
+    } catch (ExecutionException ex) {
+      log.error("获取异步API返回事件失败! 错误信息:{}", ex.getMessage());
+      return null;
+    } finally {
+      Holder.INSTANCE.pending.remove(requestId, future);
     }
-    log.warn("未找到请求 {} 的返回数据, 可以尝试增加接收时间或者检查代码逻辑错误!", requestId);
-    return null;
   }
-
 
 }

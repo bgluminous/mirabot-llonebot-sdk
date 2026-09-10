@@ -75,26 +75,30 @@ public class MiraBotListenerManager {
           continue;
         }
         log.info("正在注册监听器 {}...", aClass.getSimpleName());
-        Constructor<? extends MiraBotListenerTemplate> constructor =
-          (Constructor<? extends MiraBotListenerTemplate>) aClass.getConstructors()[0];
+        Constructor<? extends MiraBotListenerTemplate> constructor = findTwoArgConstructor(aClass);
+        if (constructor == null) {
+          log.error("监听器 {} 没有 (event, Long) 构造器，跳过注册", clzName);
+          continue;
+        }
         // 测试并缓存构建实例
         MiraBotListenerTemplate instance = constructor.newInstance(null, 0L);
+        if (!MiraBotHookManager.fireListenerRegBefore(aClass, instance.getEventId())) {
+          continue;
+        }
         ListenerData listenerData =
           ListenerData.from(clzName, annotation.order(), constructor, annotation.threadType());
         this.listenerMap
           .computeIfAbsent(instance.getEventId(), key -> new LinkedList<>())
           .add(listenerData);
         log.info("监听器 {} 注册成功!", clzName);
+        MiraBotHookManager.fireListenerRegAfter(aClass, instance.getEventId());
       } catch (Exception ex) {
-        log.error("监听器注册异常! 错误信息: {}", ex.getMessage());
-        for (StackTraceElement stackTraceElement : ex.getStackTrace()) {
-          System.err.println(stackTraceElement);
-        }
+        log.error("监听器注册异常! 错误信息: {}", ex.getMessage(), ex);
       }
     }
     // 排序
     this.listenerMap.values().forEach(listenerList ->
-      listenerList.sort(Comparator.comparing(ListenerData::getOrder))
+      listenerList.sort(Comparator.comparingInt(ListenerData::getOrder))
     );
   }
 
@@ -107,15 +111,25 @@ public class MiraBotListenerManager {
     List<Class<? extends MiraBotListenerTemplate>> listenerClassList = new ArrayList<>(
       new Reflections(rootPackage).getSubTypesOf(MiraBotListenerTemplate.class)
     );
-    // 搜索并初始化额外监听器
-    List<String> packageLocationList =
-      MiraBotGlobalValManager.get(MiraBotInternalType.Config.EXTRA_LISTENER_PACKAGE);
-    if (packageLocationList != null) {
-      packageLocationList.forEach(e ->
-        listenerClassList.addAll(new Reflections(e).getSubTypesOf(MiraBotListenerTemplate.class))
-      );
+    for (String pkg : MiraBotGlobalValManager.getPackageList(
+      MiraBotInternalType.Config.EXTRA_LISTENER_PACKAGE
+    )) {
+      listenerClassList.addAll(new Reflections(pkg).getSubTypesOf(MiraBotListenerTemplate.class));
     }
     return listenerClassList;
+  }
+
+  @SuppressWarnings({ "rawtypes", "unchecked" })
+  private Constructor<? extends MiraBotListenerTemplate> findTwoArgConstructor(
+    Class<? extends MiraBotListenerTemplate> listenerClass
+  ) {
+    for (Constructor<?> constructor : listenerClass.getConstructors()) {
+      Class<?>[] params = constructor.getParameterTypes();
+      if (params.length == 2 && (params[1] == Long.class || params[1] == long.class)) {
+        return (Constructor<? extends MiraBotListenerTemplate>) constructor;
+      }
+    }
+    return null;
   }
 
   /** 推送事件 */
@@ -147,7 +161,7 @@ public class MiraBotListenerManager {
     /** 类名 */
     private String clzName;
     /** 排序 */
-    private String order;
+    private Integer order;
     /** 构造器 */
     private Constructor<? extends MiraBotListenerTemplate> constructor;
     /** 线程类型 */
@@ -161,7 +175,7 @@ public class MiraBotListenerManager {
     ) {
       return new ListenerData()
         .setClzName(clzName)
-        .setOrder(order.toString())
+        .setOrder(order)
         .setConstructor(constructor)
         .setThreadType(thread);
     }

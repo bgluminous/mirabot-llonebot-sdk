@@ -21,9 +21,11 @@ MiraBot LLOneBot SDK 是一个基于 LLOneBot 的机器人开发框架，封装�
 <dependency>
     <groupId>ink.on.central.bot</groupId>
     <artifactId>mirabot-llonebot-sdk</artifactId>
-    <version>1.0.0</version>
+    <version>1.3.0</version>
 </dependency>
 ```
+
+本版本依赖 `mirabot-llonebot-sdk-define` 1.9.1。
 
 
 ### 2. 创建启动类
@@ -32,7 +34,7 @@ MiraBot LLOneBot SDK 是一个基于 LLOneBot 的机器人开发框架，封装�
 public class MyBotApplication {
     public static void main(String[] args) {
         // 启动 MiraBot
-        MiraBotStarter.start(MyBotApplication.class);
+        MiraBotStarter.run(MyBotApplication.class);
     }
 }
 ```
@@ -53,6 +55,8 @@ public class MyMessageListener extends MiraBotListenerTemplateMsgGroup {
     }
 }
 ```
+
+戳一戳请继承 `MiraBotListenerTemplateNoticePoke`，撤回戳一戳仍用 `MiraBotListenerTemplateNoticePokeRecall`（define 已按 sub_type 分流）。机器人自己发出的消息请分别继承 `MiraBotListenerTemplateMsgPrivateSent` / `MiraBotListenerTemplateMsgGroupSent`，不会进入普通群/私聊监听器。
 
 ### 4. 创建定时任务
 
@@ -108,9 +112,50 @@ public class demo {
 }
 ```
 
+WithRes 对数组型 data（好友列表、群列表、群成员列表、精华消息、相册列表、打卡列表、过滤好友请求、机器人号段等）返回 `List<元素类型>`，不是单个对象或原始 JSON 字符串。
+
+`sendSetEmojiLike` 现在带 `set` 参数；取消回应传 `false`（`sendCancelEmojiLike` 仍可用）。闪传上传改为 `List<String> paths`；群消息接收方式字段是 `mask` 不是 `mark`。`sendGetPrivateFileUrl` 只需 `fileId`，不再传 `userId`。
+
 --------------------------------
 
 ## 配置说明
+
+### 配置文件
+
+`settings.json` 查找顺序：
+
+1. `-Dmira.settings` 指定的文件路径，或 classpath 资源（如 `/settings.json`）
+2. classpath `/settings.json`
+3. 工作目录下的 `settings.json`
+
+`custom` 未配置时 `MiraBotConfigManager.getCustomConfig` 返回 `null`，不会空指针。
+
+### WebSocket 连接
+
+与 [LLOneBot 文档](https://llonebot.apifox.cn/doc-5416167) 一致：`mode` 缺省为 `forward`。设置了 `token` 时按 [Token 鉴权](https://llonebot.apifox.cn/doc-7948595) 使用 `Authorization: Bearer <token>`。
+
+**正向**（插件主动连接 LLOneBot 正向地址）：
+
+```json
+{
+  "url": "ws://10.10.10.10:4000",
+  "token": "xxx"
+}
+```
+
+LLOneBot 启用 Websocket 正向，并把 `url` 填成该正向地址。断线后会自动重连（约 1s 起指数退避，最长 30s）；进程退出时不会再连。
+
+**反向**（插件作为服务端，LLOneBot 主动连入）：
+
+```json
+{
+  "mode": "reverse",
+  "url": "ws://0.0.0.0:8765",
+  "token": "xxx"
+}
+```
+
+LLOneBot 启用 Websocket 反向，并填入本机可达地址，例如 `ws://127.0.0.1:8765`。同一条连接收事件、发 `action` / `params` / `echo`。API 只发给**最近一条仍打开的连接**（适合单 bot 断线重连）；多 bot 同时连入时不要依赖广播。Token 可走握手头 `Authorization: Bearer <token>`，或 URL query `access_token`。
 
 ### 线程池配置
 支持多种线程池类型：
@@ -119,14 +164,33 @@ public class demo {
 - `BLOCKING_SPECIAL`：专用阻塞线程池（专有阻塞线程池）
 
 ### 包扫描配置
-通过 [@MiraBotConfigExtraPackage](file://D:\Workspace\personal\mirabot-llonebot-sdk\src\main\java\ink\on\central\bot\annotation\config\MiraBotConfigExtraPackage.java#L14-L23) 注解指定额外的包扫描路径：
+通过 [@MiraBotConfigExtraPackage](file://D:\Workspace\personal\mirabot-llonebot-sdk\src\main\java\ink\on\central\bot\annotation\config\MiraBotConfigExtraPackage.java) 注解指定额外的包扫描路径：
 ```java
 @MiraBotConfigExtraPackage(
     listenerPackagePosition = {"com.example.listeners"},
-    schedulerPackagePosition = {"com.example.schedulers"}
+    schedulerPackagePosition = {"com.example.schedulers"},
+    hookPackagePosition = {"com.example.hooks"}
 )
 public class MyBotApplication {
     // ...
+}
+```
+
+### 钩子
+继承对应模板并加 [@MiraBotHook](file://D:\Workspace\personal\mirabot-llonebot-sdk\src\main\java\ink\on\central\bot\annotation\MiraBotHook.java)，启动时会扫描注册：
+
+- `MiraBotListenerRegBeforeTemplate`：监听器注册前，返回 `false` 可跳过该监听器
+- `MiraBotListenerRegAfterTemplate`：监听器注册成功后
+- `MiraBotResponseHookTemplate`：API 返回 `status=ok`
+- `MiraBotResponseErrorHookTemplate`：API 返回非 ok
+
+```java
+@MiraBotHook(order = 0)
+public class MyResponseHook extends MiraBotResponseHookTemplate {
+  @Override
+  public void process(String echo, String rawJson, JsonNode dataJson) {
+    // 处理 API 成功返回
+  }
 }
 ```
 --------------------------------

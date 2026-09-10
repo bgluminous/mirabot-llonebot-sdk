@@ -54,22 +54,37 @@ public class MiraBotMsgUtil {
    */
   private static LLOBMsgPart fromMessage(@NotNull Map<String, Object> messageMap) {
     Object type = messageMap.get("type");
-    @SuppressWarnings("unchecked")
-    Map<String, String> dataMap = (Map<String, String>) messageMap.get("data");
+    if (type == null) {
+      return getDefault("null");
+    }
+    Map<?, ?> dataMap = messageMap.get("data") instanceof Map<?, ?> map ? map : Map.of();
     return switch (type.toString()) {
-      case "at" -> new LLOBMsgAt(dataMap.get("qqid"));
-      case "dice" -> new LLOBMsgDice(Integer.valueOf(dataMap.get("result")));
-      case "face" -> new LLOBMsgFace(Integer.valueOf(dataMap.get("id")));
-      case "forward" -> new LLOBMsgForward(dataMap.get("id"));
-      case "image" -> new LLOBMsgImage(dataMap.get("file"), dataMap.get("url"));
-      case "json" -> new LLOBMsgJsonCard(dataMap.get("data"));
-      case "record" -> new LLOBMsgRecord(dataMap.get("file"));
-      case "reply" -> new LLOBMsgReply(Long.valueOf(dataMap.get("id")));
+      case "at" -> new LLOBMsgAt(dataValue(dataMap, "qq"));
+      case "dice" -> new LLOBMsgDice(parseInteger(dataValue(dataMap, "result")));
+      case "face" -> new LLOBMsgFace(parseInteger(dataValue(dataMap, "id")));
+      case "forward" -> new LLOBMsgForward(parseLong(dataValue(dataMap, "id")));
+      case "image" -> new LLOBMsgImage(dataValue(dataMap, "file"), dataValue(dataMap, "url"));
+      case "json" -> new LLOBMsgJsonCard(dataValue(dataMap, "data"));
+      case "record" -> new LLOBMsgRecord(dataValue(dataMap, "file"));
+      case "reply" -> new LLOBMsgReply(parseLong(dataValue(dataMap, "id")));
       case "rps" -> new LLOBMsgRps();
-      case "text" -> new LLOBMsgText(dataMap.get("text"));
-      case "video" -> new LLOBMsgVideo(dataMap.get("file"));
+      case "text" -> new LLOBMsgText(dataValue(dataMap, "text"));
+      case "video" -> new LLOBMsgVideo(dataValue(dataMap, "file"));
       default -> getDefault(type.toString());
     };
+  }
+
+  private static String dataValue(@NotNull Map<?, ?> dataMap, String key) {
+    Object value = dataMap.get(key);
+    return value == null ? null : String.valueOf(value);
+  }
+
+  private static Integer parseInteger(String value) {
+    return value == null ? null : Integer.valueOf(value);
+  }
+
+  private static Long parseLong(String value) {
+    return value == null ? null : Long.valueOf(value);
   }
 
   @Nullable
@@ -162,6 +177,25 @@ public class MiraBotMsgUtil {
     MiraMsgUtilType.TextEquals mode,
     List<Map<String, Object>> msgList
   ) throws MiraBotException {
+    return textEquals(expectedOrRegex, mode, msgList, true);
+  }
+
+  /**
+   * 判断消息列表是否为纯文本消息并判断是否等于指定文本
+   *
+   * @param expectedOrRegex 纯文本消息或正则表达式
+   * @param mode            判断模式
+   * @param msgList         消息列表
+   * @param enablePureCheck 是否启用纯文本检查
+   *
+   * @return 是否为纯文本消息并判断是否等于指定文本
+   */
+  public static boolean textEquals(
+    String expectedOrRegex,
+    MiraMsgUtilType.TextEquals mode,
+    List<Map<String, Object>> msgList,
+    boolean enablePureCheck
+  ) throws MiraBotException {
     if (mode == null) {
       throw new MiraBotException("请指定判断模式");
     }
@@ -169,7 +203,7 @@ public class MiraBotMsgUtil {
       return false;
     }
     try {
-      String textMsg = extractTextMessage(msgList, true);
+      String textMsg = extractTextMessage(msgList, enablePureCheck);
       if (mode == MiraMsgUtilType.TextEquals.CONTAINS) {
         return textMsg.contains(expectedOrRegex);
       } else if (mode == MiraMsgUtilType.TextEquals.FULL) {

@@ -6,7 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * 注解 用于标定额外的监听器/处理器包扫描路径
+ * 注解 用于标定额外的监听器/定时器/钩子包扫描路径
  *
  * @author BGLuminous
  * @version 1.0.0-20250520
@@ -21,4 +21,7 @@ public @interface MiraBotConfigExtraPackage {
 
   /** 定时器扫描位置 */
   String[] schedulerPackagePosition() default { };
+
+  /** 钩子扫描位置 */
+  String[] hookPackagePosition() default { };
 }

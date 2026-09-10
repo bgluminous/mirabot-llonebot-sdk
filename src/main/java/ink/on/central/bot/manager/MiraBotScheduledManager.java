@@ -97,10 +97,7 @@ public class MiraBotScheduledManager {
         log.info("定时器 {} 注册成功!", clzName);
         this.scheduler.scheduleJob(job, trigger);
       } catch (Exception ex) {
-        log.error("定时任务注册异常! 错误信息: {}", ex.getMessage());
-        for (StackTraceElement stackTraceElement : ex.getStackTrace()) {
-          System.err.println(stackTraceElement);
-        }
+        log.error("定时任务注册异常! 错误信息: {}", ex.getMessage(), ex);
       }
     }
   }
@@ -111,13 +108,10 @@ public class MiraBotScheduledManager {
     List<Class<? extends MiraBotSchedulerTemplate>> schedulerClassList = new ArrayList<>(
       new Reflections(rootPackage).getSubTypesOf(MiraBotSchedulerTemplate.class)
     );
-    // 搜索并初始化额外监听器
-    List<String> packageLocationList =
-      MiraBotGlobalValManager.get(MiraBotInternalType.Config.EXTRA_SCHEDULER_PACKAGE);
-    if (packageLocationList != null) {
-      packageLocationList.forEach(e ->
-        schedulerClassList.addAll(new Reflections(e).getSubTypesOf(MiraBotSchedulerTemplate.class))
-      );
+    for (String pkg : MiraBotGlobalValManager.getPackageList(
+      MiraBotInternalType.Config.EXTRA_SCHEDULER_PACKAGE
+    )) {
+      schedulerClassList.addAll(new Reflections(pkg).getSubTypesOf(MiraBotSchedulerTemplate.class));
     }
     return schedulerClassList;
   }

@@ -7,7 +7,7 @@ package ink.on.central.bot.exception;
  * @version 1.0.0-20250519
  * @since 1.0.0-20250519
  */
-public class MiraBotError extends Error {
+public class MiraBotError extends RuntimeException {
 
   /**
    * Constructs a new error with the specified detail message.  The

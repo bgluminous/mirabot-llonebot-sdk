@@ -1,9 +1,13 @@
 package ink.on.central.bot.manager;
 
 import ink.on.central.bot.entity.type.MiraBotInternalType;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -17,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @SuppressWarnings("unchecked")
 public class MiraBotGlobalValManager {
   /** 全局 K/V 变量存储Map */
+  @Getter
   private final ConcurrentHashMap<String, Object> globalValMap = new ConcurrentHashMap<>();
 
   /** 使用静态内部类 Holder 实现懒加载单例 */
@@ -72,6 +77,31 @@ public class MiraBotGlobalValManager {
    */
   public static void push(@NotNull MiraBotInternalType.Config type, Object obj) {
     getInstance().globalValMap.put(type.name(), obj);
+  }
+
+  /**
+   * 读取额外扫描包配置，兼容 String[] 与 List
+   *
+   * @param type 配置项
+   *
+   * @return 包路径列表，未配置时为空列表
+   */
+  @NotNull
+  public static List<String> getPackageList(@NotNull MiraBotInternalType.Config type) {
+    Object extra = get(type);
+    if (extra instanceof String[] packages) {
+      return Arrays.asList(packages);
+    }
+    if (extra instanceof List<?> list) {
+      List<String> result = new ArrayList<>(list.size());
+      for (Object item : list) {
+        if (item != null) {
+          result.add(item.toString());
+        }
+      }
+      return result;
+    }
+    return List.of();
   }
 
 }

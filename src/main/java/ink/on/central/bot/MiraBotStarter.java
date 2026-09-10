@@ -52,6 +52,8 @@ public class MiraBotStarter {
     // 预处理注解
     preInitAnnotation(clz);
 
+    // 扫描和初始化钩子（需在监听器注册前完成）
+    MiraBotHookManager.init(clz);
     // 扫描和初始化事件监听器
     MiraBotListenerManager.init(clz);
     // 启动Socket连接
@@ -77,6 +79,10 @@ public class MiraBotStarter {
       MiraBotGlobalValManager.push(
         MiraBotInternalType.Config.EXTRA_SCHEDULER_PACKAGE,
         miraBotConfigExtraPackages.schedulerPackagePosition()
+      );
+      MiraBotGlobalValManager.push(
+        MiraBotInternalType.Config.EXTRA_HOOK_PACKAGE,
+        miraBotConfigExtraPackages.hookPackagePosition()
       );
     }
   }

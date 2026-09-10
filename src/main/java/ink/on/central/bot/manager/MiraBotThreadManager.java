@@ -10,7 +10,7 @@ import java.util.concurrent.*;
  * MiraBot线程管理器
  *
  * @author BGLuminous
- * @version 1.0.0-20250519
+ * @version 1.3.0-20260910
  * @since 1.0.0-20250519
  */
 @Slf4j
@@ -54,7 +54,6 @@ public class MiraBotThreadManager {
 
   /** 初始化默认线程 */
   private static void initDefault(@NotNull MiraBotThreadManager instance) {
-    // 初始化非阻塞线程池
     instance.executorMap.computeIfAbsent(
       MiraBotInternalType.Thread.DEFAULT.toString(),
       key -> {
@@ -66,11 +65,10 @@ public class MiraBotThreadManager {
           TimeUnit.SECONDS,
           new LinkedBlockingQueue<>(100),
           new MiraBotThreadFactory("MiraBot-Default"),
-          new ThreadPoolExecutor.AbortPolicy()
+          new LoggingCallerRunsPolicy()
         );
       }
     );
-    // 初始化阻塞线程池
     instance.executorMap.computeIfAbsent(
       MiraBotInternalType.Thread.BLOCKING.toString(),
       key -> {
@@ -82,7 +80,7 @@ public class MiraBotThreadManager {
           TimeUnit.SECONDS,
           new LinkedBlockingQueue<>(100),
           new MiraBotThreadFactory("MiraBot-Block"),
-          new ThreadPoolExecutor.DiscardPolicy()
+          new LoggingCallerRunsPolicy()
         );
       }
     );
@@ -95,14 +93,15 @@ public class MiraBotThreadManager {
    */
   @NotNull
   private ThreadPoolExecutor createSpecialBlockingThreadPool(@NotNull String clzName) {
+    int queueSize = "SocketClient".equals(clzName) ? 1024 : 100;
     return new ThreadPoolExecutor(
       1,
       1,
       60,
       TimeUnit.SECONDS,
-      new LinkedBlockingQueue<>(100),
+      new LinkedBlockingQueue<>(queueSize),
       new MiraBotThreadFactory("MiraBot-Block-" + clzName),
-      new ThreadPoolExecutor.DiscardPolicy()
+      new LoggingCallerRunsPolicy()
     );
   }
 
@@ -155,6 +154,18 @@ public class MiraBotThreadManager {
         executor.shutdown();
       }
       this.shutdown = true;
+    }
+  }
+
+  /** 队列满时打日志，再由调用线程执行，避免静默丢任务 */
+  private static final class LoggingCallerRunsPolicy implements RejectedExecutionHandler {
+    private final ThreadPoolExecutor.CallerRunsPolicy delegate =
+      new ThreadPoolExecutor.CallerRunsPolicy();
+
+    @Override
+    public void rejectedExecution(Runnable runnable, ThreadPoolExecutor executor) {
+      log.warn("线程池队列已满，改为调用线程执行: {}", executor);
+      this.delegate.rejectedExecution(runnable, executor);
     }
   }
 

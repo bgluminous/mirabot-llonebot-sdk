@@ -15,7 +15,13 @@ import java.util.Map;
 @Accessors(chain = true)
 @Data
 public class ConfigPojo {
-  /** URL */
+  /**
+   * 连接模式，缺省 forward
+   * <p>forward：插件主动连接 LLOneBot 正向 WebSocket
+   * <p>reverse：插件作为服务端，等待 LLOneBot 反向连入
+   */
+  private String mode = "forward";
+  /** URL（正向为 LLOneBot 地址，反向为本地监听地址，如 ws://0.0.0.0:8765） */
   private String url;
   /** Token */
   private String token;

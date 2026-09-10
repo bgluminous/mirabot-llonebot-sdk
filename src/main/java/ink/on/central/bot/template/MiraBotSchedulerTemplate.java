@@ -1,5 +1,8 @@
 package ink.on.central.bot.template;
 
+import ink.on.central.bot.annotation.MiraBotScheduler;
+import ink.on.central.bot.entity.type.MiraBotInternalType;
+import ink.on.central.bot.manager.MiraBotThreadManager;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.quartz.Job;
@@ -8,12 +11,13 @@ import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 
 /**
  * MiraBot Scheduler模板
  *
  * @author BGLuminous
- * @version 1.0.0-20250916
+ * @version 1.3.0-20260910
  * @since 1.0.0-20250916
  */
 public abstract class MiraBotSchedulerTemplate implements Job {
@@ -36,16 +40,30 @@ public abstract class MiraBotSchedulerTemplate implements Job {
 
   @Override
   public final void execute(JobExecutionContext jobExecutionContext) {
-    try {
-      process();
-    } catch (Exception ex) {
+    MiraBotScheduler annotation = getClass().getAnnotation(MiraBotScheduler.class);
+    MiraBotInternalType.Thread threadType = annotation == null
+      ? MiraBotInternalType.Thread.DEFAULT
+      : annotation.threadType();
+    CountDownLatch latch = new CountDownLatch(1);
+    MiraBotThreadManager.push(getClass().getSimpleName(), threadType, () -> {
       try {
-        errorHandler(ex);
-      } catch (Exception ex1) {
-        LoggerFactory
-          .getLogger(getClass())
-          .error("%s定时器的ErrorHandler出现异常! 错误信息: {}", ex1.getMessage());
+        process();
+      } catch (Exception ex) {
+        try {
+          errorHandler(ex);
+        } catch (Exception ex1) {
+          LoggerFactory
+            .getLogger(getClass())
+            .error("{}定时器的ErrorHandler出现异常! 错误信息: {}", getClass().getSimpleName(), ex1.getMessage());
+        }
+      } finally {
+        latch.countDown();
       }
+    });
+    try {
+      latch.await();
+    } catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
     }
   }
 
