@@ -21,11 +21,11 @@ MiraBot LLOneBot SDK 是一个基于 LLOneBot 的机器人开发框架，封装�
 <dependency>
     <groupId>ink.on.central.bot</groupId>
     <artifactId>mirabot-llonebot-sdk</artifactId>
-    <version>1.3.0</version>
+    <version>1.3.1</version>
 </dependency>
 ```
 
-本版本依赖 `mirabot-llonebot-sdk-define` 1.9.1。
+本版本依赖 `mirabot-llonebot-sdk-define` 1.9.2。
 
 
 ### 2. 创建启动类
@@ -56,7 +56,7 @@ public class MyMessageListener extends MiraBotListenerTemplateMsgGroup {
 }
 ```
 
-戳一戳请继承 `MiraBotListenerTemplateNoticePoke`，撤回戳一戳仍用 `MiraBotListenerTemplateNoticePokeRecall`（define 已按 sub_type 分流）。机器人自己发出的消息请分别继承 `MiraBotListenerTemplateMsgPrivateSent` / `MiraBotListenerTemplateMsgGroupSent`，不会进入普通群/私聊监听器。
+戳一戳请继承 `MiraBotListenerTemplateNoticePoke`，撤回戳一戳仍用 `MiraBotListenerTemplateNoticePokeRecall`（define 已按 sub_type 分流）。`getRawInfo()` 现为 `RawInfo[]`（灰条片段），不再是字符串。机器人自己发出的消息请分别继承 `MiraBotListenerTemplateMsgPrivateSent` / `MiraBotListenerTemplateMsgGroupSent`，不会进入普通群/私聊监听器。
 
 ### 4. 创建定时任务
 

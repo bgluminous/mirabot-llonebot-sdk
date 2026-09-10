@@ -7,7 +7,7 @@
   <groupId>ink.on.central.bot</groupId>
   <artifactId>mirabot-llonebot-sdk</artifactId>
   <name>MiraBot LLOneBot SDK</name>
-  <version>1.3.0</version>
+  <version>1.3.1</version>
 
   <properties>
     <maven.compiler.source>21</maven.compiler.source>
@@ -47,7 +47,7 @@
     <dependency>
       <groupId>ink.on.central.bot</groupId>
       <artifactId>mirabot-llonebot-sdk-define</artifactId>
-      <version>1.9.1</version>
+      <version>1.9.2</version>
     </dependency>
 
     <dependency>

@@ -7,7 +7,7 @@ import ink.on.central.bot.entity.event.notice.LLOBEventNoticePokeRecall;
  * MiraBot 戳一戳事件监听器模板
  *
  * @author BGLuminous
- * @version 1.3.0-20260910
+ * @version 1.3.1-20260910
  * @since 1.3.0-20260910
  */
 public abstract class MiraBotListenerTemplateNoticePoke
